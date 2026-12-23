@@ -184,10 +184,10 @@ def format_receipt(txn: Transaction, holder_name: str = "") -> str:
         f"| Type           : {txn.txn_type.value:<30}|",
         f"| Mode           : {txn.mode.value:<30}|",
         f"| Status         : {txn.status.value:<30}|",
-        f"| Amount         : Rs. {txn.amount:>12,.2f}{'':<13}|",
-        f"| Fee            : Rs. {txn.fee:>12,.2f}{'':<13}|",
-        f"| Prev Balance   : Rs. {txn.balance_before:>12,.2f}{'':<13}|",
-        f"| New Balance    : Rs. {txn.balance_after:>12,.2f}{'':<13}|",
+        f"| Amount         : Rs. {txn.amount:>12,.2f}{'':<14}|",
+        f"| Fee            : Rs. {txn.fee:>12,.2f}{'':<14}|",
+        f"| Prev Balance   : Rs. {txn.balance_before:>12,.2f}{'':<14}|",
+        f"| New Balance    : Rs. {txn.balance_after:>12,.2f}{'':<14}|",
         f"| Note           : {txn.description[:30]:<30}|",
     ])
     if txn.reference_id:
