@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Management System — Balance History &amp; Ledger</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --navy: #0f2942;
+      --navy-accent: #1d4ed8;
+      --credit: #059669;
+      --credit-bg: #ecfdf5;
+      --debit: #dc2626;
+      --debit-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --rev: #6d28d9;
+      --rev-bg: #f5f3ff;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, #163b5e 100%);
+      color: #fff;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 2px 8px rgba(15, 41, 66, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-meta {
+      margin-top: 0.2rem;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-header:hover { background: rgba(255, 255, 255, 0.24); }
+
+    .btn-primary {
+      background: var(--navy-accent);
+      color: #fff;
+      width: 100%;
+      padding: 0.65rem 1rem;
+      font-size: 0.92rem;
+    }
+
+    .btn-primary:hover { background: #1e40af; }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .btn-rev {
+      background: var(--rev-bg);
+      color: var(--rev);
+      border-color: #ddd6fe;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.75rem;
+    }
+
+    .btn-rev:hover { background: #ede9fe; }
+
+    main {
+      max-width: 1280px;
+      margin: 1.25rem auto 2.5rem;
+      padding: 0 1.25rem;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      margin-bottom: 1.25rem;
+      border-radius: var(--radius);
+      background: var(--credit-bg);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .status-bar.error {
+      background: var(--debit-bg);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .hash-preview {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      word-break: break-all;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.1rem 1.2rem;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      margin-top: 0.35rem;
+      font-size: 1.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      margin-top: 0.2rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .text-credit { color: var(--credit); }
+    .text-debit { color: var(--debit); }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .layout-grid { grid-template-columns: 1fr; }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-credit { background: var(--credit-bg); color: var(--credit); }
+    .badge-debit { background: var(--debit-bg); color: var(--debit); }
+    .badge-posted { background: #eff6ff; color: #1d4ed8; }
+    .badge-reversed { background: var(--rev-bg); color: var(--rev); }
+    .badge-high { background: var(--debit-bg); color: var(--debit); }
+    .badge-medium { background: var(--warn-bg); color: var(--warn); }
+
+    .form-group { margin-bottom: 0.8rem; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.25rem;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--navy-accent);
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .inline-msg {
+      margin-top: 0.65rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    .inline-msg.show { display: block; }
+    .inline-msg.error { background: var(--debit-bg); color: #991b1b; border: 1px solid #fecaca; }
+    .inline-msg.ok { background: var(--credit-bg); color: #065f46; border: 1px solid #a7f3d0; }
+
+    .pit-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    .pit-row input { flex: 1; }
+    .pit-row .btn { white-space: nowrap; }
+
+    .pit-result {
+      margin-top: 0.7rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .alert-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface-alt);
+      font-size: 0.8rem;
+    }
+
+    .alert-item.high { border-left-color: var(--debit); }
+
+    .alert-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+      font-weight: 700;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    svg.balance-chart {
+      width: 100%;
+      height: 210px;
+      display: block;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    @media (max-width: 640px) {
+      .filters { grid-template-columns: 1fr; }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 720px;
+    }
+
+    thead {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: 0.6rem 0.7rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 1.5rem 1rem 2rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Bank Management System</h1>
+        <div class="brand-meta">
+          <span>Account: <strong>ACC-2026-0002</strong></span>
+          <span>Owner: <strong>Member 2</strong></span>
+          <span>Currency: <strong>INR (&#8377;)</strong></span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-header" id="btnVerify" type="button">Verify Integrity</button>
+        <button class="btn btn-header" id="btnExportCsv" type="button">Export CSV</button>
+        <button class="btn btn-header" id="btnExportJson" type="button">Export JSON</button>
+        <button class="btn btn-header" id="btnResetDemo" type="button">Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="status-bar" id="integrityBar" role="status" aria-live="polite">
+      <span id="integrityText">Initializing ledger integrity check...</span>
+      <span class="hash-preview" id="chainTipLabel">Tip: —</span>
+    </div>
+
+    <section class="kpi-grid" aria-label="Account summary metrics">
+      <div class="card">
+        <div class="kpi-label">Current Balance</div>
+        <div class="kpi-value" id="kpiBalance">&#8377;0.00</div>
+        <div class="kpi-sub" id="kpiEntries">0 ledger entries</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Total Credits</div>
+        <div class="kpi-value text-credit" id="kpiCredits">&#8377;0.00</div>
+        <div class="kpi-sub" id="kpiCreditCount">0 inflows</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Total Debits</div>
+        <div class="kpi-value text-debit" id="kpiDebits">&#8377;0.00</div>
+        <div class="kpi-sub" id="kpiDebitCount">0 outflows</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Max Drawdown</div>
+        <div class="kpi-value" id="kpiDrawdown">&#8377;0.00</div>
+        <div class="kpi-sub" id="kpiDrawdownPct">0.00% peak-to-trough</div>
+      </div>
+    </section>
+
+    <div class="layout-grid">
+      <div class="stack">
+        <section class="card" aria-labelledby="txHeading">
+          <h2 id="txHeading">Record Transaction</h2>
+          <form id="txForm" novalidate>
+            <div class="form-group">
+              <label for="txType">Transaction Type</label>
+              <select id="txType">
+                <option value="DEPOSIT">Deposit (+)</option>
+                <option value="WITHDRAWAL">Withdrawal (-)</option>
+                <option value="TRANSFER_IN">Transfer In (+)</option>
+                <option value="TRANSFER_OUT">Transfer Out (-)</option>
+                <option value="INTEREST">Interest (+)</option>
+                <option value="FEE">Fee (-)</option>
+                <option value="ADJUSTMENT">Adjustment (+/-)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="txAmount">Amount (INR)</label>
+              <input id="txAmount" type="text" inputmode="decimal" placeholder="e.g. 1500.00" required />
+              <div class="hint" id="amountHint">Enter a positive amount with up to 2 decimals.</div>
+            </div>
+            <div class="form-group">
+              <label for="txDesc">Description</label>
+              <input id="txDesc" type="text" maxlength="80" placeholder="e.g. Salary deposit or ATM withdrawal" required />
+            </div>
+            <div class="form-group">
+              <label for="txCounterparty">Counterparty (optional)</label>
+              <input id="txCounterparty" type="text" maxlength="60" placeholder="e.g. Hostel Office" />
+            </div>
+            <div class="form-group">
+              <label for="txTags">Tags (optional, comma-separated)</label>
+              <input id="txTags" type="text" placeholder="e.g. cash, income" />
+            </div>
+            <button class="btn btn-primary" id="btnSubmitTx" type="submit">Post Entry to Ledger</button>
+            <div class="inline-msg" id="txMessage" role="alert"></div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="pitHeading">
+          <h2 id="pitHeading">Point-in-Time Balance Lookup</h2>
+          <label for="pitInput">Timestamp (UTC)</label>
+          <div class="pit-row">
+            <input id="pitInput" type="datetime-local" value="2026-11-20T00:00" />
+            <button class="btn btn-secondary" id="btnCheckPit" type="button">Check</button>
+          </div>
+          <div class="pit-result" id="pitResult">
+            Select any UTC date/time to view the exact historical balance.
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="alertsHeading">
+          <h2 id="alertsHeading">
+            <span>Anomaly Alerts</span>
+            <span class="badge badge-medium" id="alertCountBadge">0</span>
+          </h2>
+          <div class="alert-list" id="alertList">
+            <div class="empty-state">No anomalies flagged.</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card" aria-labelledby="chartHeading">
+          <h2 id="chartHeading">
+            <span>Running Balance Trend</span>
+            <span class="mono" id="chartRangeLabel">—</span>
+          </h2>
+          <div class="chart-wrap">
+            <svg class="balance-chart" id="balanceChart" viewBox="0 0 760 210" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Running balance over time chart"></svg>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="ledgerHeading">
+          <h2 id="ledgerHeading">
+            <span>Balance History &amp; Audit Ledger</span>
+            <span class="mono" id="filterCountLabel">Showing 0 entries</span>
+          </h2>
+          <div class="filters">
+            <input id="filterSearch" type="search" placeholder="Search ID, description, counterparty..." aria-label="Search transactions" />
+            <select id="filterType" aria-label="Filter by transaction type">
+              <option value="ALL">All Types</option>
+              <option value="OPENING">OPENING</option>
+              <option value="DEPOSIT">DEPOSIT</option>
+              <option value="WITHDRAWAL">WITHDRAWAL</option>
+              <option value="TRANSFER_IN">TRANSFER_IN</option>
+              <option value="TRANSFER_OUT">TRANSFER_OUT</option>
+              <option value="INTEREST">INTEREST</option>
+              <option value="FEE">FEE</option>
+              <option value="ADJUSTMENT">ADJUSTMENT</option>
+              <option value="REVERSAL">REVERSAL</option>
+            </select>
+            <select id="filterStatus" aria-label="Filter by status">
+              <option value="ALL">All Statuses</option>
+              <option value="POSTED">POSTED</option>
+              <option value="REVERSED">REVERSED</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Seq</th>
+                  <th>UTC Timestamp</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th style="text-align:right">Signed Amt</th>
+                  <th style="text-align:right">Balance</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    git-bank-management-system &middot; Client-side interactive demo for GitHub Pages (data persists in your browser via <code>localStorage</code>).
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const ACCOUNT_ID = "ACC-2026-0002";
+      const OWNER_NAME = "Member 2";
+      const CURRENCY = "INR";
+      const SCHEMA_VERSION = "1.0";
+      const GENESIS_HASH = "0".repeat(64);
+      const STORAGE_KEY = "bms_ledger_v1_" + ACCOUNT_ID;
+
+      const CREDIT_TYPES = new Set(["OPENING", "DEPOSIT", "TRANSFER_IN", "INTEREST"]);
+      const DEBIT_TYPES = new Set(["WITHDRAWAL", "TRANSFER_OUT", "FEE"]);
+
+      const DEMO_SEED = [
+        { type: "OPENING", amount: "25000.00", desc: "Opening account balance", ts: "2026-11-01T09:00:00.000Z", id: "TXN-000001-OPEN0001", counterparty: "", tags: ["opening"] },
+        { type: "DEPOSIT", amount: "15000.00", desc: "Monthly stipend deposit", ts: "2026-11-05T10:30:00.000Z", id: "TXN-000002-DEPO0002", counterparty: "University Payroll", tags: ["income"] },
+        { type: "WITHDRAWAL", amount: "3500.00", desc: "ATM cash withdrawal", ts: "2026-11-10T14:15:00.000Z", id: "TXN-000003-WDRW0003", counterparty: "", tags: ["cash"] },
+        { type: "TRANSFER_OUT", amount: "4200.00", desc: "Hostel mess transfer", ts: "2026-11-12T11:00:00.000Z", id: "TXN-000004-TRFO0004", counterparty: "Hostel Office", tags: ["housing"] },
+        { type: "TRANSFER_IN", amount: "8500.00", desc: "Project reimbursement", ts: "2026-11-18T16:45:00.000Z", id: "TXN-000005-TRFI0005", counterparty: "Department Fund", tags: ["reimbursement"] },
+        { type: "FEE", amount: "250.00", desc: "SMS alert annual fee", ts: "2026-11-25T08:00:00.000Z", id: "TXN-000006-FEE00006", counterparty: "", tags: ["fee"] },
+        { type: "INTEREST", amount: "320.50", desc: "Monthly savings interest", ts: "2026-11-30T23:59:00.000Z", id: "TXN-000007-INTR0007", counterparty: "", tags: ["interest"] },
+        { type: "WITHDRAWAL", amount: "1200.00", desc: "Online order #1", ts: "2026-12-05T12:00:00.000Z", id: "TXN-000008-WDRW0008", counterparty: "Merchant", tags: ["shopping"] },
+        { type: "WITHDRAWAL", amount: "1500.00", desc: "Online order #2", ts: "2026-12-05T12:00:20.000Z", id: "TXN-000009-WDRW0009", counterparty: "Merchant", tags: ["shopping"] },
+        { type: "WITHDRAWAL", amount: "1800.00", desc: "Online order #3", ts: "2026-12-05T12:00:40.000Z", id: "TXN-000010-WDRW0010", counterparty: "Merchant", tags: ["shopping"] },
+        { type: "ADJUSTMENT", amount: "-500.00", desc: "Duplicate merchant charge", ts: "2026-12-10T15:00:00.000Z", id: "TXN-000011-ADJM0011", counterparty: "Card Processor", tags: ["adjustment"] },
+        { type: "WITHDRAWAL", amount: "22000.00", desc: "Laptop upgrade purchase", ts: "2026-12-12T10:00:00.000Z", id: "TXN-000012-WDRW0012", counterparty: "Tech Store", tags: ["hardware"] },
+        { type: "REVERSAL", reversesEntryId: "TXN-000011-ADJM0011", reason: "Merchant charge refunded", ts: "2026-12-12T10:05:00.000Z", id: "TXN-000013-REVR0013" },
+        { type: "DEPOSIT", amount: "10000.00", desc: "Scholarship credit", ts: "2026-12-20T18:30:00.000Z", id: "TXN-000014-DEPO0014", counterparty: "Scholarship Trust", tags: ["income"] }
+      ];
+
+      let entries = [];
+      let hashMode = "SHA-256";
+
+      const el = (id) => document.getElementById(id);
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function parsePaise(raw, allowNegative) {
+        const s = String(raw || "").trim();
+        const re = allowNegative ? /^-?\d+(?:\.\d{1,2})?$/ : /^\d+(?:\.\d{1,2})?$/;
+        if (!re.test(s)) return null;
+        const neg = s.startsWith("-");
+        const clean = neg ? s.slice(1) : s;
+        const parts = clean.split(".");
+        const whole = Number(parts[0]);
+        const frac = Number((parts[1] || "").padEnd(2, "0"));
+        const total = whole * 100 + frac;
+        if (!Number.isSafeInteger(total)) return null;
+        return neg ? -total : total;
+      }
+
+      function formatPlainDecimal(paise) {
+        const neg = paise < 0;
+        const abs = Math.abs(paise);
+        return (neg ? "-" : "") + Math.floor(abs / 100) + "." + String(abs % 100).padStart(2, "0");
+      }
+
+      function formatINR(paise, showPlus) {
+        const neg = paise < 0;
+        const abs = Math.abs(paise);
+        const rupees = Math.floor(abs / 100).toLocaleString("en-IN");
+        const p = String(abs % 100).padStart(2, "0");
+        const sign = neg ? "-" : (showPlus && paise > 0 ? "+" : "");
+        return sign + "\u20B9" + rupees + "." + p;
+      }
+
+      function formatUtcShort(iso) {
+        return iso.replace("T", " ").slice(0, 19);
+      }
+
+      function normalizeTags(tags) {
+        if (!Array.isArray(tags)) return [];
+        const unique = new Set();
+        tags.forEach((t) => {
+          const v = String(t || "").trim().toLowerCase();
+          if (v) unique.add(v);
+        });
+        return Array.from(unique).sort();
+      }
+
+      function randomHex(len) {
+        const chars = "0123456789ABCDEF";
+        let out = "";
+        for (let i = 0; i < len; i++) {
+          out += chars[Math.floor(Math.random() * 16)];
+        }
+        return out;
+      }
+
+      async function computeDigest(text) {
+        if (window.crypto && window.crypto.subtle) {
+          hashMode = "SHA-256";
+          const bytes = new TextEncoder().encode(text);
+          const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+          return Array.from(new Uint8Array(buf))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+        }
+        hashMode = "fallback";
+        let h1 = 0xdeadbeef ^ text.length;
+        let h2 = 0x41c6ce57 ^ text.length;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(16).padStart(8, "0").repeat(4) + (h1 >>> 0).toString(16).padStart(8, "0").repeat(4);
+      }
+
+      function canonicalPayload(entry) {
+        return JSON.stringify({
+          sequence: entry.sequence,
+          entry_id: entry.entry_id,
+          timestamp: entry.timestamp,
+          tx_type: entry.tx_type,
+          amount: formatPlainDecimal(entry.amount_paise),
+          signed_amount: formatPlainDecimal(entry.signed_paise),
+          balance_before: formatPlainDecimal(entry.balance_before_paise),
+          balance_after: formatPlainDecimal(entry.balance_after_paise),
+          description: entry.description,
+          reverses_entry_id: entry.reverses_entry_id || null,
+          counterparty: entry.counterparty || null,
+          tags: entry.tags,
+          previous_hash: entry.previous_hash
+        });
+      }
+
+      async function buildAndAppendEntry(list, opts) {
+        const last = list.length ? list[list.length - 1] : null;
+        const seq = list.length + 1;
+        const prevHash = last ? last.entry_hash : GENESIS_HASH;
+        const balBefore = last ? last.balance_after_paise : 0;
+        const balAfter = balBefore + opts.signed_paise;
+        if (balAfter < 0) {
+          throw new Error("Insufficient funds: resulting balance " + formatINR(balAfter) + " is below \u20B90.00.");
+        }
+        const nowIso = new Date().toISOString();
+        let ts = opts.timestamp || nowIso;
+        if (last && Date.parse(ts) < Date.parse(last.timestamp)) {
+          ts = last.timestamp;
+        }
+        const entry = {
+          sequence: seq,
+          entry_id: opts.entry_id || ("TXN-" + String(seq).padStart(6, "0") + "-" + randomHex(8)),
+          timestamp: ts,
+          tx_type: opts.tx_type,
+          amount_paise: Math.abs(opts.signed_paise),
+          signed_paise: opts.signed_paise,
+          balance_before_paise: balBefore,
+          balance_after_paise: balAfter,
+          description: String(opts.description || opts.tx_type).trim(),
+          reverses_entry_id: opts.reverses_entry_id || null,
+          counterparty: String(opts.counterparty || "").trim() || null,
+          tags: normalizeTags(opts.tags),
+          previous_hash: prevHash,
+          entry_hash: ""
+        };
+        entry.entry_hash = await computeDigest(canonicalPayload(entry));
+        list.push(entry);
+        return entry;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            schema_version: SCHEMA_VERSION,
+            account_id: ACCOUNT_ID,
+            owner_name: OWNER_NAME,
+            currency: CURRENCY,
+            entries: entries
+          }));
+        } catch (err) {
+          // Storage may be unavailable in restricted contexts.
+        }
+      }
+
+      async function seedDemo() {
+        const list = [];
+        for (const item of DEMO_SEED) {
+          if (item.type === "REVERSAL") {
+            const target = list.find((e) => e.entry_id === item.reversesEntryId);
+            await buildAndAppendEntry(list, {
+              entry_id: item.id,
+              tx_type: "REVERSAL",
+              signed_paise: -target.signed_paise,
+              description: "REV " + target.entry_id + ": " + item.reason,
+              timestamp: item.ts,
+              reverses_entry_id: target.entry_id,
+              counterparty: target.counterparty,
+              tags: target.tags.concat(["reversal"])
+            });
+          } else {
+            const raw = parsePaise(item.amount, item.type === "ADJUSTMENT");
+            const signed = DEBIT_TYPES.has(item.type) ? -raw : raw;
+            await buildAndAppendEntry(list, {
+              entry_id: item.id,
+              tx_type: item.type,
+              signed_paise: signed,
+              description: item.desc,
+              timestamp: item.ts,
+              counterparty: item.counterparty,
+              tags: item.tags
+            });
+          }
+        }
+        entries = list;
+        saveState();
+      }
+
+      async function verifyChain() {
+        let expectedPrev = GENESIS_HASH;
+        let expectedBal = 0;
+        const seen = new Map();
+        const reversed = new Set();
+
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (e.sequence !== i + 1) return { ok: false, error: "Sequence gap at " + e.entry_id };
+          if (e.previous_hash !== expectedPrev) return { ok: false, error: "Broken previous hash link at " + e.entry_id };
+          if (e.balance_before_paise !== expectedBal) return { ok: false, error: "Opening balance mismatch at " + e.entry_id };
+          if (e.balance_after_paise !== expectedBal + e.signed_paise) return { ok: false, error: "Arithmetic mismatch at " + e.entry_id };
+          const recomputed = await computeDigest(canonicalPayload(e));
+          if (e.entry_hash !== recomputed) return { ok: false, error: "Tampered entry hash at " + e.entry_id };
+          if (e.reverses_entry_id) {
+            const target = seen.get(e.reverses_entry_id);
+            if (!target) return { ok: false, error: "Unknown reversal target at " + e.entry_id };
+            if (reversed.has(e.reverses_entry_id)) return { ok: false, error: "Duplicate reversal for " + e.reverses_entry_id };
+            if (e.signed_paise !== -target.signed_paise) return { ok: false, error: "Reversal offset mismatch at " + e.entry_id };
+            reversed.add(e.reverses_entry_id);
+          }
+          seen.set(e.entry_id, e);
+          expectedPrev = e.entry_hash;
+          expectedBal = e.balance_after_paise;
+        }
+        return { ok: true, count: entries.length };
+      }
+
+      function computeReversedMap() {
+        const map = new Map();
+        entries.forEach((e) => {
+          if (e.reverses_entry_id) map.set(e.reverses_entry_id, e.entry_id);
+        });
+        return map;
+      }
+
+      function detectAnomalies() {
+        const alerts = [];
+        const priorCredits = [];
+        const priorDebits = [];
+        let recentDebits = [];
+
+        entries.forEach((e) => {
+          if (e.tx_type === "OPENING" || e.tx_type === "REVERSAL") return;
+          const isDebit = e.signed_paise < 0;
+          const baseline = isDebit ? priorDebits : priorCredits;
+
+          if (baseline.length >= 3) {
+            const mean = baseline.reduce((a, b) => a + b, 0) / baseline.length;
+            const variance = baseline.reduce((s, x) => s + Math.pow(x - mean, 2), 0) / baseline.length;
+            const std = Math.sqrt(variance);
+            if (std > 0) {
+              const z = (e.amount_paise - mean) / std;
+              if (z >= 2.0) {
+                alerts.push({
+                  entry_id: e.entry_id,
+                  rule: "STATISTICAL_OUTLIER",
+                  severity: z >= 3.0 ? "HIGH" : "MEDIUM",
+                  message: e.tx_type + " of " + formatINR(e.amount_paise) + " has z-score " + z.toFixed(2) + " vs. prior baseline."
+                });
+              }
+            }
+          }
+
+          if (isDebit) {
+            if (e.balance_before_paise > 0) {
+              const dropPct = (e.amount_paise / e.balance_before_paise) * 100;
+              if (dropPct >= 50) {
+                alerts.push({
+                  entry_id: e.entry_id,
+                  rule: "LARGE_BALANCE_DROP",
+                  severity: "HIGH",
+                  message: "Debit reduced balance by " + dropPct.toFixed(2) + "% (" + formatINR(e.balance_before_paise) + " to " + formatINR(e.balance_after_paise) + ")."
+                });
+              }
+            }
+
+            const ms = Date.parse(e.timestamp);
+            recentDebits = recentDebits.filter((t) => ms - t <= 60000);
+            recentDebits.push(ms);
+            if (recentDebits.length >= 3) {
+              alerts.push({
+                entry_id: e.entry_id,
+                rule: "RAPID_DEBIT_BURST",
+                severity: "MEDIUM",
+                message: recentDebits.length + " debits recorded within a 60s window."
+              });
+            }
+            priorDebits.push(e.amount_paise);
+          } else {
+            priorCredits.push(e.amount_paise);
+          }
+        });
+
+        return alerts;
+      }
+
+      function renderChart() {
+        const svg = el("balanceChart");
+        if (!entries.length) {
+          svg.innerHTML = '<text x="380" y="108" text-anchor="middle" fill="#64748b" font-size="14">No entries yet.</text>';
+          el("chartRangeLabel").textContent = "—";
+          return;
+        }
+        const W = 760, H = 210;
+        const padL = 74, padR = 20, padT = 18, padB = 30;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const vals = entries.map((e) => e.balance_after_paise);
+        const minV = Math.min(...vals, 0);
+        const maxV = Math.max(...vals, 100);
+        const span = Math.max(maxV - minV, 1);
+
+        const xAt = (i) => entries.length === 1 ? padL + innerW / 2 : padL + (i / (entries.length - 1)) * innerW;
+        const yAt = (v) => padT + innerH - ((v - minV) / span) * innerH;
+
+        const pts = entries.map((e, i) => [xAt(i), yAt(e.balance_after_paise)]);
+        const linePath = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+        const areaPath = linePath + " L" + pts[pts.length - 1][0].toFixed(1) + "," + (padT + innerH) + " L" + pts[0][0].toFixed(1) + "," + (padT + innerH) + " Z";
+
+        let grid = "";
+        for (let g = 0; g <= 3; g++) {
+          const val = Math.round(minV + (span * g) / 3);
+          const y = yAt(val).toFixed(1);
+          grid += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#e2e8f0" stroke-dasharray="3,3" />';
+          grid += '<text x="' + (padL - 8) + '" y="' + (Number(y) + 4) + '" text-anchor="end" fill="#64748b" font-size="11">' + escapeHtml(formatINR(val)) + '</text>';
+        }
+
+        const dots = entries.map((e, i) => {
+          const p = pts[i];
+          const color = e.signed_paise >= 0 ? "#059669" : "#dc2626";
+          const tip = "#" + e.sequence + " " + formatUtcShort(e.timestamp) + " | " + e.tx_type + " " + formatINR(e.signed_paise, true) + " | Bal: " + formatINR(e.balance_after_paise);
+          return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="' + color + '" stroke="#fff" stroke-width="1.5"><title>' + escapeHtml(tip) + '</title></circle>';
+        }).join("");
+
+        const firstDate = entries[0].timestamp.slice(0, 10);
+        const lastDate = entries[entries.length - 1].timestamp.slice(0, 10);
+        el("chartRangeLabel").textContent = firstDate + " to " + lastDate;
+
+        svg.innerHTML =
+          '<defs><linearGradient id="balFill" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.22"/>' +
+          '<stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.01"/>' +
+          '</linearGradient></defs>' +
+          grid +
+          '<path d="' + areaPath + '" fill="url(#balFill)" />' +
+          '<path d="' + linePath + '" fill="none" stroke="#1d4ed8" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" />' +
+          dots +
+          '<text x="' + padL + '" y="' + (H - 8) + '" fill="#64748b" font-size="11">' + firstDate + '</text>' +
+          '<text x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end" fill="#64748b" font-size="11">' + lastDate + '</text>';
+      }
+
+      function renderSummary() {
+        let credits = 0, debits = 0, cCount = 0, dCount = 0;
+        let peak = 0, maxDd = 0, maxDdPct = 0;
+        entries.forEach((e) => {
+          if (e.signed_paise >= 0) {
+            credits += e.signed_paise;
+            cCount++;
+          } else {
+            debits += Math.abs(e.signed_paise);
+            dCount++;
+          }
+          if (e.balance_after_paise > peak) {
+            peak = e.balance_after_paise;
+          } else {
+            const dd = peak - e.balance_after_paise;
+            if (dd > maxDd) {
+              maxDd = dd;
+              maxDdPct = peak > 0 ? (dd / peak) * 100 : 0;
+            }
+          }
+        });
+        const bal = entries.length ? entries[entries.length - 1].balance_after_paise : 0;
+        const tip = entries.length ? entries[entries.length - 1].entry_hash : GENESIS_HASH;
+
+        el("kpiBalance").textContent = formatINR(bal);
+        el("kpiEntries").textContent = entries.length + " ledger entries";
+        el("kpiCredits").textContent = formatINR(credits);
+        el("kpiCreditCount").textContent = cCount + " inflows";
+        el("kpiDebits").textContent = formatINR(debits);
+        el("kpiDebitCount").textContent = dCount + " outflows";
+        el("kpiDrawdown").textContent = formatINR(maxDd);
+        el("kpiDrawdownPct").textContent = maxDdPct.toFixed(2) + "% peak-to-trough";
+        el("chainTipLabel").textContent = "Tip: " + tip.slice(0, 16) + "..." + tip.slice(-8);
+      }
+
+      function renderAlerts() {
+        const alerts = detectAnomalies();
+        el("alertCountBadge").textContent = String(alerts.length);
+        const container = el("alertList");
+        if (!alerts.length) {
+          container.innerHTML = '<div class="empty-state">No anomalies flagged.</div>';
+          return;
+        }
+        container.innerHTML = alerts.slice().reverse().map((a) => {
+          const sevClass = a.severity === "HIGH" ? "high" : "";
+          const badgeClass = a.severity === "HIGH" ? "badge-high" : "badge-medium";
+          return (
+            '<div class="alert-item ' + sevClass + '">' +
+              '<div class="alert-head">' +
+                '<span>' + escapeHtml(a.rule.replace(/_/g, " ")) + '</span>' +
+                '<span class="badge ' + badgeClass + '">' + escapeHtml(a.severity) + '</span>' +
+              '</div>' +
+              '<div>' + escapeHtml(a.message) + '</div>' +
+              '<div class="mono" style="margin-top:0.2rem">' + escapeHtml(a.entry_id) + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderLedgerTable() {
+        const reversedMap = computeReversedMap();
+        const kw = el("filterSearch").value.trim().toLowerCase();
+        const typeFilter = el("filterType").value;
+        const statusFilter = el("filterStatus").value;
+
+        const filtered = entries.filter((e) => {
+          const status = reversedMap.has(e.entry_id) ? "REVERSED" : "POSTED";
+          if (typeFilter !== "ALL" && e.tx_type !== typeFilter) return false;
+          if (statusFilter !== "ALL" && status !== statusFilter) return false;
+          if (kw) {
+            const hay = (e.entry_id + " " + e.description + " " + (e.counterparty || "") + " " + e.tags.join(" ")).toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        }).slice().reverse();
+
+        el("filterCountLabel").textContent = "Showing " + filtered.length + " of " + entries.length;
+        const tbody = el("ledgerBody");
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No transactions match the current filters.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((e) => {
+          const isRev = reversedMap.has(e.entry_id);
+          const status = isRev ? "REVERSED" : "POSTED";
+          const canReverse = !isRev && e.tx_type !== "OPENING" && e.tx_type !== "REVERSAL";
+          const amtClass = e.signed_paise >= 0 ? "text-credit" : "text-debit";
+          const typeBadge = e.signed_paise >= 0 ? "badge-credit" : "badge-debit";
+          const statusBadge = isRev ? "badge-reversed" : "badge-posted";
+          const cpLine = e.counterparty ? '<div class="mono">' + escapeHtml(e.counterparty) + '</div>' : "";
+          const actionCell = canReverse
+            ? '<button class="btn btn-rev" type="button" data-reverse-id="' + escapeHtml(e.entry_id) + '">Reverse</button>'
+            : '<span class="mono">' + (isRev ? "Reversed" : "—") + '</span>';
+
+          return (
+            '<tr>' +
+              '<td class="mono" title="Hash: ' + escapeHtml(e.entry_hash) + '">' + e.sequence + '</td>' +
+              '<td class="mono" style="white-space:nowrap">' + escapeHtml(formatUtcShort(e.timestamp)) + '</td>' +
+              '<td><span class="badge ' + typeBadge + '">' + escapeHtml(e.tx_type) + '</span></td>' +
+              '<td><div>' + escapeHtml(e.description) + '</div>' + cpLine + '</td>' +
+              '<td><span class="badge ' + statusBadge + '">' + status + '</span></td>' +
+              '<td class="num ' + amtClass + '">' + escapeHtml(formatINR(e.signed_paise, true)) + '</td>' +
+              '<td class="num">' + escapeHtml(formatINR(e.balance_after_paise)) + '</td>' +
+              '<td>' + actionCell + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+      }
+
+      async function refreshAll() {
+        renderSummary();
+        renderChart();
+        renderAlerts();
+        renderLedgerTable();
+        const result = await verifyChain();
+        const bar = el("integrityBar");
+        if (result.ok) {
+          bar.classList.remove("error");
+          const label = hashMode === "SHA-256" ? "SHA-256 hash chain verified" : "Integrity verified (local fallback hash)";
+          el("integrityText").textContent = label + " — " + result.count + " immutable entries intact.";
+        } else {
+          bar.classList.add("error");
+          el("integrityText").textContent = "Integrity error: " + result.error;
+        }
+      }
+
+      function showTxMsg(text, isError) {
+        const box = el("txMessage");
+        box.textContent = text;
+        box.className = "inline-msg show " + (isError ? "error" : "ok");
+      }
+
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function csvCell(val) {
+        const s = String(val == null ? "" : val);
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+
+      function bindEvents() {
+        el("txType").addEventListener("change", () => {
+          const isAdj = el("txType").value === "ADJUSTMENT";
+          el("amountHint").textContent = isAdj
+            ? "Use negative (e.g. -250.00) for debit adjustment or positive for credit."
+            : "Enter a positive amount with up to 2 decimals.";
+        });
+
+        el("txForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const btn = el("btnSubmitTx");
+          const type = el("txType").value;
+          const desc = el("txDesc").value.trim();
+          const cp = el("txCounterparty").value.trim();
+          const tagsRaw = el("txTags").value.split(",");
+          const isAdj = type === "ADJUSTMENT";
+          const parsed = parsePaise(el("txAmount").value, isAdj);
+
+          if (parsed === null || parsed === 0) {
+            showTxMsg(isAdj ? "Enter a valid non-zero amount (up to 2 decimals)." : "Enter a valid positive amount (up to 2 decimals).", true);
+            return;
+          }
+          if (!desc) {
+            showTxMsg("Please enter a short description for this entry.", true);
+            return;
+          }
+
+          const signed = DEBIT_TYPES.has(type) ? -parsed : parsed;
+          btn.disabled = true;
+          try {
+            const added = await buildAndAppendEntry(entries, {
+              tx_type: type,
+              signed_paise: signed,
+              description: desc,
+              counterparty: cp,
+              tags: tagsRaw
+            });
+            saveState();
+            el("txForm").reset();
+            el("amountHint").textContent = "Enter a positive amount with up to 2 decimals.";
+            showTxMsg("Posted " + added.entry_id + " (" + formatINR(added.signed_paise, true) + ").", false);
+            await refreshAll();
+          } catch (err) {
+            showTxMsg(err.message || "Could not post transaction.", true);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        el("ledgerBody").addEventListener("click", async (ev) => {
+          const btn = ev.target.closest("button[data-reverse-id]");
+          if (!btn) return;
+          const targetId = btn.getAttribute("data-reverse-id");
+          const target = entries.find((e) => e.entry_id === targetId);
+          if (!target) return;
+          const reason = window.prompt("Reason for reversing " + targetId + ":", "Customer reversal request");
+          if (reason === null) return;
+          try {
+            await buildAndAppendEntry(entries, {
+              tx_type: "REVERSAL",
+              signed_paise: -target.signed_paise,
+              description: "REV " + target.entry_id + ": " + (reason.trim() || "Transaction reversal"),
+              reverses_entry_id: target.entry_id,
+              counterparty: target.counterparty,
+              tags: target.tags.concat(["reversal"])
+            });
+            saveState();
+            showTxMsg("Reversed " + targetId + " via compensating entry.", false);
+            await refreshAll();
+          } catch (err) {
+            showTxMsg(err.message || "Reversal blocked.", true);
+          }
+        });
+
+        el("btnCheckPit").addEventListener("click", () => {
+          const val = el("pitInput").value;
+          if (!val) {
+            el("pitResult").textContent = "Please choose a valid UTC date and time.";
+            return;
+          }
+          const isoUtc = val.length === 16 ? val + ":00Z" : val + "Z";
+          const targetMs = Date.parse(isoUtc);
+          if (Number.isNaN(targetMs)) {
+            el("pitResult").textContent = "Invalid timestamp.";
+            return;
+          }
+          let bal = 0;
+          let matched = null;
+          for (const e of entries) {
+            if (Date.parse(e.timestamp) <= targetMs) {
+              bal = e.balance_after_paise;
+              matched = e;
+            } else {
+              break;
+            }
+          }
+          el("pitResult").innerHTML = matched
+            ? "Balance at <strong>" + escapeHtml(val.replace("T", " ")) + " UTC</strong>: <strong>" + escapeHtml(formatINR(bal)) + '</strong> <span class="mono">(after #' + matched.sequence + ")</span>"
+            : "Balance at <strong>" + escapeHtml(val.replace("T", " ")) + " UTC</strong>: <strong>&#8377;0.00</strong> (before first entry)";
+        });
+
+        ["filterSearch", "filterType", "filterStatus"].forEach((id) => {
+          el(id).addEventListener("input", renderLedgerTable);
+          el(id).addEventListener("change", renderLedgerTable);
+        });
+
+        el("btnVerify").addEventListener("click", refreshAll);
+
+        el("btnExportCsv").addEventListener("click", () => {
+          const revMap = computeReversedMap();
+          const header = ["sequence","entry_id","timestamp","tx_type","status","amount","signed_amount","balance_before","balance_after","description","counterparty","reverses_entry_id","tags","previous_hash","entry_hash"];
+          const rows = entries.map((e) => [
+            e.sequence, e.entry_id, e.timestamp, e.tx_type,
+            revMap.has(e.entry_id) ? "REVERSED" : "POSTED",
+            formatPlainDecimal(e.amount_paise), formatPlainDecimal(e.signed_paise),
+            formatPlainDecimal(e.balance_before_paise), formatPlainDecimal(e.balance_after_paise),
+            e.description, e.counterparty || "", e.reverses_entry_id || "",
+            e.tags.join(","), e.previous_hash, e.entry_hash
+          ].map(csvCell).join(","));
+          triggerDownload("balance-history-" + ACCOUNT_ID + ".csv", [header.join(",")].concat(rows).join("\n"), "text/csv;charset=utf-8");
+        });
+
+        el("btnExportJson").addEventListener("click", () => {
+          const revMap = computeReversedMap();
+          const payload = {
+            schema_version: SCHEMA_VERSION,
+            account_id: ACCOUNT_ID,
+            owner_name: OWNER_NAME,
+            currency: CURRENCY,
+            entries: entries.map((e) => ({
+              sequence: e.sequence,
+              entry_id: e.entry_id,
+              timestamp: e.timestamp,
+              tx_type: e.tx_type,
+              status: revMap.has(e.entry_id) ? "REVERSED" : "POSTED",
+              amount: formatPlainDecimal(e.amount_paise),
+              signed_amount: formatPlainDecimal(e.signed_paise),
+              balance_before: formatPlainDecimal(e.balance_before_paise),
+              balance_after: formatPlainDecimal(e.balance_after_paise),
+              description: e.description,
+              counterparty: e.counterparty,
+              reverses_entry_id: e.reverses_entry_id,
+              tags: e.tags,
+              previous_hash: e.previous_hash,
+              entry_hash: e.entry_hash
+            }))
+          };
+          triggerDownload("balance-history-" + ACCOUNT_ID + ".json", JSON.stringify(payload, null, 2), "application/json");
+        });
+
+        el("btnResetDemo").addEventListener("click", async () => {
+          if (!window.confirm("Reset ledger back to the default Member 2 demo entries?")) return;
+          await seedDemo();
+          showTxMsg("Demo ledger restored.", false);
+          await refreshAll();
+        });
+      }
+
+      async function init() {
+        bindEvents();
+        let loaded = false;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.schema_version === SCHEMA_VERSION && Array.isArray(parsed.entries) && parsed.entries.length) {
+              entries = parsed.entries;
+              loaded = true;
+            }
+          }
+        } catch (err) {
+          loaded = false;
+        }
+        if (!loaded) {
+          await seedDemo();
+        }
+        await refreshAll();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
